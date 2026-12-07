@@ -13,13 +13,13 @@ class RubikaClient:
             response.raise_for_status()
             return response.json()
         except requests.exceptions.RequestException as e:
-            print(f"خطا در ارتباط با API: {e}")
+            print(f"Error in API connection: {e}")
             return None
 
-    def get_updates(self, start_id: str = None):
+    def get_updates(self, next_offset_id: str = None):
         payload = {}
-        if start_id:
-            payload["start_id"] = start_id
+        if next_offset_id:
+            payload["next_offset_id"] = next_offset_id
         return self._post("getUpdates", payload)
 
     def send_message(self, chat_id: str, text: str):
