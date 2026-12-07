@@ -5,7 +5,7 @@ class ArshiaBot:
     def __init__(self, token: str):
         self.client = RubikaClient(token)
         self.handlers = {}
-        self.last_update_id = None
+        self.next_offset_id = None
         self.running = True
 
     def on(self, command: str):
@@ -14,11 +14,16 @@ class ArshiaBot:
             return func
         return decorator
 
-    def _handle_update(self, update: dict):
+    def _handle_update(self, item: dict):
         try:
-            new_message = update.get("update", {}).get("new_message", {})
+            update_type = item.get("type")
+            if update_type != "NewMessage":
+                return
+
+            new_message = item.get("new_message", {})
             text = new_message.get("text", "")
-            chat_id = update.get("update", {}).get("chat_id")
+            chat_id = item.get("chat_id")
+
             if not text or not chat_id:
                 return
             
@@ -27,14 +32,22 @@ class ArshiaBot:
                     handler(self, chat_id, text)
                     return
         except Exception as e:
-            print(f"خطا در پردازش آپدیت: {e}")
+            print(f"Error processing update: {e}")
 
     def poll(self, interval: float = 2.0):
-        print("ربات arshia روشن شد...")
+        print("Arshia bot started...")
         while self.running:
-            updates = self.client.get_updates(start_id=self.last_update_id)
-            if updates and updates.get("status") == "OK":
-                for item in updates.get("updates", []):
-                    self.last_update_id = item.get("update_id", self.last_update_id)
+            response = self.client.get_updates(next_offset_id=self.next_offset_id)
+            
+            if response and response.get("status") == "OK":
+                data = response.get("data", {})
+                updates = data.get("updates", [])
+                
+                for item in updates:
                     self._handle_update(item)
+                
+                new_offset = data.get("next_offset_id")
+                if new_offset:
+                    self.next_offset_id = new_offset
+                    
             time.sleep(interval)
