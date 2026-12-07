@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "arshia"
-version = "0.1.0"
+version = "0.2.0"
 description = "یک کتابخانه سبک برای ساخت ربات روبیکا"
 readme = "README.md"
 requires-python = ">=3.8"
 license = { text = "MIT" }
 authors = [
-    { name = "Arshia", email = "arshia.ir.mosavi@gmail.com" }
+    { name = "Arshia", email = "you@example.com" }
 ]
 dependencies = ["requests"]
 
