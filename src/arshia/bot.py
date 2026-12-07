@@ -1,12 +1,24 @@
 import time
+import os
 from .client import RubikaClient
 
 class ArshiaBot:
     def __init__(self, token: str):
         self.client = RubikaClient(token)
         self.handlers = {}
-        self.next_offset_id = None
+        self.offset_file = "offset.txt"
+        self.next_offset_id = self._load_offset()
         self.running = True
+
+    def _load_offset(self):
+        if os.path.exists(self.offset_file):
+            with open(self.offset_file, "r") as f:
+                return f.read().strip()
+        return None
+
+    def _save_offset(self):
+        with open(self.offset_file, "w") as f:
+            f.write(str(self.next_offset_id))
 
     def on(self, command: str):
         def decorator(func):
@@ -47,7 +59,8 @@ class ArshiaBot:
                     self._handle_update(item)
                 
                 new_offset = data.get("next_offset_id")
-                if new_offset:
+                if new_offset and new_offset != self.next_offset_id:
                     self.next_offset_id = new_offset
+                    self._save_offset()
                     
             time.sleep(interval)
