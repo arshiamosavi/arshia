@@ -6,19 +6,20 @@ class ArshiaBot:
     def __init__(self, token: str):
         self.client = RubikaClient(token)
         self.handlers = {}
-        self.offset_file = "offset.txt"
-        self.next_offset_id = self._load_offset()
+        self.seen_file = "seen_messages.txt"
+        self.seen_messages = self._load_seen()
         self.running = True
 
-    def _load_offset(self):
-        if os.path.exists(self.offset_file):
-            with open(self.offset_file, "r") as f:
-                return f.read().strip()
-        return None
+    def _load_seen(self):
+        if os.path.exists(self.seen_file):
+            with open(self.seen_file, "r") as f:
+                return set(f.read().splitlines())
+        return set()
 
-    def _save_offset(self):
-        with open(self.offset_file, "w") as f:
-            f.write(str(self.next_offset_id))
+    def _save_seen(self):
+        with open(self.seen_file, "w") as f:
+            for msg_id in self.seen_messages:
+                f.write(f"{msg_id}\n")
 
     def on(self, command: str):
         def decorator(func):
@@ -28,12 +29,14 @@ class ArshiaBot:
 
     def _handle_update(self, item: dict):
         try:
-            update_type = item.get("type")
-            if update_type != "NewMessage":
+            if item.get("type") != "NewMessage":
                 return
 
-            new_message = item.get("new_message", {})
-            text = new_message.get("text", "")
+            msg_id = item.get("new_message", {}).get("message_id")
+            if msg_id in self.seen_messages:
+                return
+            
+            text = item.get("new_message", {}).get("text", "")
             chat_id = item.get("chat_id")
 
             if not text or not chat_id:
@@ -42,14 +45,18 @@ class ArshiaBot:
             for command, handler in self.handlers.items():
                 if command in text:
                     handler(self, chat_id, text)
-                    return
+                    break
+            
+            self.seen_messages.add(msg_id)
+            self._save_seen()
+            
         except Exception as e:
             print(f"Error processing update: {e}")
 
-    def poll(self, interval: float = 2.0):
+    def poll(self, interval: float = 3.0):
         print("Arshia bot started...")
         while self.running:
-            response = self.client.get_updates(next_offset_id=self.next_offset_id)
+            response = self.client.get_updates()
             
             if response and response.get("status") == "OK":
                 data = response.get("data", {})
@@ -57,10 +64,5 @@ class ArshiaBot:
                 
                 for item in updates:
                     self._handle_update(item)
-                
-                new_offset = data.get("next_offset_id")
-                if new_offset and new_offset != self.next_offset_id:
-                    self.next_offset_id = new_offset
-                    self._save_offset()
                     
             time.sleep(interval)
