@@ -27,3 +27,24 @@ class RubikaClient:
     def send_message(self, chat_id: str, text: str):
         payload = {"chat_id": chat_id, "text": text}
         return self._post("sendMessage", payload)
+
+    def send_message_with_keypad(self, chat_id: str, text: str, rows: list):
+        payload = {
+            "chat_id": chat_id,
+            "text": text,
+            "chat_keypad": {
+                "rows": rows
+            }
+        }
+        return self._post("sendMessage", payload)
+
+    def remove_keypad(self, chat_id: str, text: str = "کیبورد حذف شد."):
+        payload = {
+            "chat_id": chat_id,
+            "text": text,
+            "chat_keypad": {
+                "rows": [],
+                "resize_keyboard": True
+            }
+        }
+        return self._post("sendMessage", payload)
