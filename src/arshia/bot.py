@@ -5,7 +5,7 @@ from .client import RubikaClient
 class ArshiaBot:
     def __init__(self, token: str):
         self.client = RubikaClient(token)
-        self.handlers = {}
+        self.message_handlers = {}
         self.seen_file = "seen_messages.txt"
         self.seen_messages = self._load_seen()
         self.running = True
@@ -23,7 +23,7 @@ class ArshiaBot:
 
     def on(self, command: str):
         def decorator(func):
-            self.handlers[command] = func
+            self.message_handlers[command] = func
             return func
         return decorator
 
@@ -31,7 +31,7 @@ class ArshiaBot:
         try:
             if item.get("type") != "NewMessage":
                 return
-
+            
             msg_id = item.get("new_message", {}).get("message_id")
             if msg_id in self.seen_messages:
                 return
@@ -39,17 +39,15 @@ class ArshiaBot:
             text = item.get("new_message", {}).get("text", "")
             chat_id = item.get("chat_id")
 
-            if not text or not chat_id:
-                return
-            
-            for command, handler in self.handlers.items():
-                if command in text:
-                    handler(self, chat_id, text)
-                    break
+            if text and chat_id:
+                for command, handler in self.message_handlers.items():
+                    if command in text:
+                        handler(self, chat_id, text)
+                        break
             
             self.seen_messages.add(msg_id)
             self._save_seen()
-            
+
         except Exception as e:
             print(f"Error processing update: {e}")
 
