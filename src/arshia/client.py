@@ -47,3 +47,13 @@ class RubikaClient:
             "chat_keypad_type": "Remove"
         }
         return self._post("editChatKeypad", payload)
+
+    def send_message_with_inline_keypad(self, chat_id: str, text: str, rows: list):
+        payload = {
+            "chat_id": chat_id,
+            "text": text,
+            "inline_keypad": {
+                "rows": rows
+            }
+        }
+        return self._post("sendMessage", payload)
