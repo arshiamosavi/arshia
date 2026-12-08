@@ -1,4 +1,5 @@
 import requests
+import time
 
 class RubikaClient:
     def __init__(self, token: str):
@@ -11,16 +12,17 @@ class RubikaClient:
         try:
             response = requests.post(url, json=data, headers=headers, timeout=30)
             response.raise_for_status()
-            return response.json()
+            result = response.json()
+            if result.get("status") == "TOO_REQUESTS":
+                print("Rate limit hit! Sleeping 30s...")
+                time.sleep(30)
+            return result
         except requests.exceptions.RequestException as e:
             print(f"Error in API connection: {e}")
             return None
 
-    def get_updates(self, next_offset_id: str = None):
-        payload = {}
-        if next_offset_id:
-            payload["next_offset_id"] = next_offset_id
-        return self._post("getUpdates", payload)
+    def get_updates(self):
+        return self._post("getUpdates", {})
 
     def send_message(self, chat_id: str, text: str):
         payload = {"chat_id": chat_id, "text": text}
